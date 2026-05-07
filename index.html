@@ -1,0 +1,2969 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>상사 몰래 딴짓하기</title>
+<style>
+/* =============================================
+   ROOT VARIABLES & RESET
+   ============================================= */
+:root {
+  --win-gray: #c0c0c0;
+  --win-dark: #808080;
+  --win-darker: #404040;
+  --win-white: #ffffff;
+  --win-blue: #000080;
+  --win-blue-light: #1084d0;
+  --win-green: #008080;
+  --pixel-border-light: #dfdfdf;
+  --pixel-border-dark: #808080;
+  --pixel-border-darker: #404040;
+  --taskbar-h: 36px;
+  --danger-red: #cc0000;
+  --safe-green: #008000;
+  --yellow: #ffff00;
+  --font-pixel: 'Courier New', 'Lucida Console', monospace;
+  --scanline-opacity: 0.04;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #008080;
+  font-family: var(--font-pixel);
+  cursor: default;
+  image-rendering: pixelated;
+}
+
+/* =============================================
+   CRT OVERLAY EFFECT
+   ============================================= */
+#crt-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,var(--scanline-opacity)) 2px,
+    rgba(0,0,0,var(--scanline-opacity)) 4px
+  );
+}
+#crt-overlay::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.35) 100%);
+}
+
+/* Noise flicker animation */
+@keyframes noise {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.97; }
+}
+#crt-overlay { animation: noise 0.15s steps(1) infinite; }
+
+/* =============================================
+   DESKTOP
+   ============================================= */
+#desktop {
+  position: relative;
+  width: 100vw;
+  height: calc(100vh - var(--taskbar-h));
+  background: #008080;
+  overflow: hidden;
+}
+
+/* Desktop icons */
+.desktop-icon {
+  position: absolute;
+  width: 64px;
+  text-align: center;
+  cursor: pointer;
+  padding: 4px;
+}
+.desktop-icon:hover .icon-label { background: var(--win-blue); color: #fff; }
+.desktop-icon .icon-img {
+  width: 32px; height: 32px;
+  margin: 0 auto 2px;
+  display: block;
+  image-rendering: pixelated;
+}
+.icon-label {
+  font-size: 10px;
+  color: white;
+  text-shadow: 1px 1px 0 #000;
+  word-break: break-all;
+  line-height: 1.2;
+  padding: 1px 2px;
+}
+
+/* =============================================
+   PIXEL WINDOW MIXIN (shared styles)
+   ============================================= */
+.pixel-window {
+  position: absolute;
+  border: 2px solid var(--pixel-border-darker);
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  background: var(--win-gray);
+  box-shadow: 2px 2px 0 var(--pixel-border-darker);
+  min-width: 200px;
+}
+.pixel-window .title-bar {
+  background: linear-gradient(to right, var(--win-blue), var(--win-blue-light));
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: move;
+  height: 22px;
+}
+.pixel-window .title-bar.inactive {
+  background: linear-gradient(to right, #7b7b7b, #a0a0a0);
+}
+.title-bar-btns { display: flex; gap: 2px; }
+.title-bar-btns button {
+  width: 16px; height: 14px;
+  font-size: 9px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: var(--win-gray);
+  border: 1px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  display: flex; align-items: center; justify-content: center;
+  line-height: 1;
+  padding: 0;
+  font-weight: bold;
+}
+.title-bar-btns button:active {
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+  border-right-color: var(--pixel-border-light);
+  border-bottom-color: var(--pixel-border-light);
+}
+.menu-bar {
+  background: var(--win-gray);
+  border-bottom: 1px solid var(--pixel-border-dark);
+  display: flex;
+  font-size: 11px;
+  padding: 1px 2px;
+}
+.menu-bar span {
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.menu-bar span:hover { background: var(--win-blue); color: white; }
+.window-content {
+  overflow: hidden;
+  background: white;
+}
+
+/* =============================================
+   EXCEL WINDOW
+   ============================================= */
+#excel-window {
+  left: 10px; top: 10px;
+  width: min(580px, calc(100vw - 20px));
+  height: min(360px, calc(100vh - 100px));
+  z-index: 10;
+}
+.excel-toolbar {
+  background: var(--win-gray);
+  border-bottom: 1px solid var(--pixel-border-dark);
+  padding: 2px 4px;
+  display: flex; gap: 2px;
+  flex-wrap: wrap;
+}
+.excel-toolbar button {
+  height: 22px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: var(--win-gray);
+  border: 1px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+}
+.excel-grid {
+  overflow: auto;
+  height: calc(100% - 26px);
+  font-size: 10px;
+}
+.excel-grid table {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.excel-grid th {
+  background: var(--win-gray);
+  border: 1px solid var(--pixel-border-dark);
+  padding: 1px 4px;
+  min-width: 60px;
+  font-weight: normal;
+  font-size: 10px;
+  text-align: center;
+  position: sticky; top: 0;
+  z-index: 1;
+}
+.excel-grid td {
+  border: 1px solid #d0d0d0;
+  padding: 1px 4px;
+  min-width: 60px;
+  max-width: 120px;
+  overflow: hidden;
+  cursor: cell;
+}
+.excel-grid td.selected { background: #c6efce; }
+.excel-grid td.row-header {
+  background: var(--win-gray);
+  text-align: center;
+  min-width: 30px;
+  cursor: default;
+  position: sticky; left: 0;
+  z-index: 1;
+}
+
+/* =============================================
+   SLACKING WINDOWS
+   ============================================= */
+.slack-window {
+  z-index: 20;
+  display: none;
+}
+.slack-window.visible { display: block; }
+
+/* Shopping */
+#shop-window {
+  right: 20px; top: 30px;
+  width: min(300px, calc(100vw - 40px));
+}
+.shop-item {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-bottom: 1px solid #ddd;
+  cursor: pointer;
+  font-size: 10px;
+}
+.shop-item:hover { background: #e8f4e8; }
+.shop-icon { font-size: 20px; margin-right: 6px; }
+.shop-info { flex: 1; }
+.shop-name { font-weight: bold; font-size: 10px; }
+.shop-price { color: #cc0000; font-size: 10px; }
+.shop-btn {
+  background: #ff6600;
+  color: white;
+  border: 1px solid #cc4400;
+  padding: 2px 6px;
+  font-size: 9px;
+  cursor: pointer;
+  font-family: var(--font-pixel);
+}
+.shop-btn:active { filter: brightness(0.9); }
+
+/* Webtoon */
+#webtoon-window {
+  left: 50%; top: 20px;
+  transform: translateX(-50%);
+  width: min(280px, calc(100vw - 40px));
+}
+
+/* Viewer header bar */
+.wt-viewer-bar {
+  background: #e8e8e8;
+  border-bottom: 1px solid var(--pixel-border-dark);
+  padding: 2px 6px;
+  font-size: 9px;
+  color: #555;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.wt-viewer-bar .wt-ep-badge {
+  background: #ff4400;
+  color: white;
+  padding: 0 4px;
+  font-size: 8px;
+  font-weight: bold;
+}
+.wt-next-btn {
+  background: var(--win-gray);
+  border: 1px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  font-size: 9px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  padding: 1px 6px;
+}
+.wt-next-btn:active {
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+}
+
+/* Scroll area */
+.wt-scroll {
+  overflow-y: auto;
+  max-height: 260px;
+  background: #f5f5f0;
+  padding: 0;
+}
+
+/* Each comic episode = 2 cuts */
+.wt-episode {
+  padding: 8px 10px;
+}
+.wt-ep-title {
+  font-size: 9px;
+  font-weight: bold;
+  color: #333;
+  border-bottom: 2px solid #222;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wt-ep-num {
+  background: #222;
+  color: #fff;
+  font-size: 8px;
+  padding: 0 4px;
+}
+
+/* Cut panel */
+.wt-cut {
+  background: white;
+  border: 2px solid #222;
+  margin-bottom: 0;
+  position: relative;
+  overflow: visible;
+  image-rendering: pixelated;
+}
+.wt-cut + .wt-cut {
+  border-top: none;
+}
+/* gutter between cuts */
+.wt-gutter {
+  height: 10px;
+  background: #f5f5f0;
+}
+
+/* Scene area inside cut */
+.wt-scene {
+  min-height: 100px;
+  position: relative;
+  background: white;
+  overflow: hidden;
+}
+
+/* Caption box at bottom of cut */
+.wt-caption {
+  background: #fffff0;
+  border-top: 1px solid #ccc;
+  font-size: 8px;
+  color: #444;
+  padding: 2px 6px;
+  font-style: italic;
+}
+
+/* Speech bubble styles */
+.wt-bubble {
+  position: absolute;
+  background: white;
+  border: 2px solid #222;
+  padding: 3px 6px;
+  font-size: 9px;
+  font-family: var(--font-pixel);
+  line-height: 1.4;
+  max-width: 130px;
+  z-index: 5;
+}
+/* tail variants */
+.wt-bubble.tail-bl::after {
+  content:'';
+  position:absolute;
+  bottom:-8px; left:10px;
+  border:4px solid transparent;
+  border-top-color:#222;
+}
+.wt-bubble.tail-bl::before {
+  content:'';
+  position:absolute;
+  bottom:-6px; left:11px;
+  border:3px solid transparent;
+  border-top-color:white;
+  z-index:6;
+}
+.wt-bubble.tail-br::after {
+  content:'';
+  position:absolute;
+  bottom:-8px; right:10px;
+  border:4px solid transparent;
+  border-top-color:#222;
+}
+.wt-bubble.tail-br::before {
+  content:'';
+  position:absolute;
+  bottom:-6px; right:11px;
+  border:3px solid transparent;
+  border-top-color:white;
+  z-index:6;
+}
+.wt-bubble.tail-tl::after {
+  content:'';
+  position:absolute;
+  top:-8px; left:10px;
+  border:4px solid transparent;
+  border-bottom-color:#222;
+}
+.wt-bubble.tail-tl::before {
+  content:'';
+  position:absolute;
+  top:-6px; left:11px;
+  border:3px solid transparent;
+  border-bottom-color:white;
+  z-index:6;
+}
+/* shout bubble (jagged) */
+.wt-bubble.shout {
+  background: #fffde0;
+  border-style: solid;
+  border-width: 2px;
+  font-weight: bold;
+}
+/* thought bubble */
+.wt-bubble.thought {
+  border-style: dashed;
+  font-style: italic;
+  color: #555;
+}
+
+/* SFX text */
+.wt-sfx {
+  position: absolute;
+  font-size: 18px;
+  font-weight: 900;
+  font-family: var(--font-pixel);
+  color: #cc0000;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #ff8800;
+  transform: rotate(-8deg);
+  z-index: 6;
+  letter-spacing: -1px;
+  pointer-events: none;
+}
+
+/* ===== PIXEL DOG COMPONENTS (pure CSS+SVG) ===== */
+/* Dogs are inline SVGs via data URIs, drawn in JS */
+.wt-dog-wrap {
+  position: absolute;
+  image-rendering: pixelated;
+}
+
+/* Background scene elements */
+.wt-bg-stars {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(circle 1px at 15% 20%, #fff 0%, transparent 100%),
+    radial-gradient(circle 1px at 40% 10%, #fff 0%, transparent 100%),
+    radial-gradient(circle 1px at 70% 25%, #fff 0%, transparent 100%),
+    radial-gradient(circle 1px at 90% 15%, #fff 0%, transparent 100%),
+    radial-gradient(circle 1px at 55% 35%, #fff 0%, transparent 100%),
+    radial-gradient(circle 2px at 25% 40%, #ffffaa 0%, transparent 100%),
+    radial-gradient(circle 1px at 80% 45%, #fff 0%, transparent 100%),
+    #111830;
+  pointer-events: none;
+}
+.wt-bg-office {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(to bottom, #e8e4d8 0%, #d8d4c8 100%);
+  pointer-events: none;
+}
+.wt-bg-space {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(ellipse at 50% 80%, #1a1060 0%, #0a0820 60%, #000010 100%);
+  pointer-events: none;
+}
+.wt-bg-earth {
+  position: absolute;
+  bottom: 10px; left: 50%;
+  transform: translateX(-50%);
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #4488ff, #2244aa);
+  border: 2px solid #224;
+  pointer-events: none;
+}
+.wt-bg-earth::after {
+  content: '';
+  position: absolute;
+  top: 20%; left: 10%;
+  width: 40%; height: 35%;
+  background: #44aa44;
+  border-radius: 50% 30% 50% 30%;
+  transform: rotate(-20deg);
+}
+
+/* Pixel table */
+.wt-table {
+  position: absolute;
+  bottom: 0; left: 0; width: 100%;
+  height: 22px;
+  background: #8B5E3C;
+  border-top: 3px solid #a07040;
+}
+/* Pixel wall */
+.wt-wall {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 70%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px, transparent 14px,
+    #c8b89855 14px, #c8b89855 15px
+  ),
+  repeating-linear-gradient(
+    90deg,
+    transparent 0px, transparent 29px,
+    #c8b89855 29px, #c8b89855 30px
+  ),
+  #d4c8b0;
+}
+/* Pixel UFO */
+.wt-ufo {
+  position: absolute;
+}
+.wt-ufo-body {
+  width: 44px; height: 16px;
+  background: #aaaacc;
+  border-radius: 50%;
+  border: 2px solid #6666aa;
+  position: relative;
+}
+.wt-ufo-dome {
+  width: 20px; height: 14px;
+  background: #ccddff;
+  border-radius: 50% 50% 0 0;
+  border: 2px solid #6666aa;
+  border-bottom: none;
+  position: absolute;
+  top: -12px; left: 10px;
+}
+.wt-ufo-beam {
+  width: 0; height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 20px solid rgba(255,255,150,0.35);
+  position: absolute;
+  top: 14px; left: 6px;
+}
+.wt-ufo-light {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 3px;
+  animation: ufo-blink 0.6s steps(1) infinite;
+}
+@keyframes ufo-blink {
+  0%,100% { opacity:1; }
+  50% { opacity:0; }
+}
+
+/* Planet */
+.wt-planet {
+  border-radius: 50%;
+  border: 2px solid #664;
+  position: absolute;
+}
+
+/* Pixel rocket */
+.wt-rocket-body {
+  width: 18px; height: 34px;
+  background: #ddddee;
+  border-radius: 40% 40% 10% 10%;
+  border: 2px solid #888;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.wt-rocket-window {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #88ccff;
+  border: 1px solid #446;
+  margin-top: 6px;
+}
+.wt-rocket-fin-l {
+  position: absolute;
+  bottom: 0; left: -8px;
+  width: 0; height: 0;
+  border-right: 8px solid #cc4422;
+  border-top: 14px solid transparent;
+}
+.wt-rocket-fin-r {
+  position: absolute;
+  bottom: 0; right: -8px;
+  width: 0; height: 0;
+  border-left: 8px solid #cc4422;
+  border-top: 14px solid transparent;
+}
+.wt-rocket-flame {
+  width: 8px; height: 10px;
+  background: linear-gradient(to bottom, #ffaa00, #ff4400, transparent);
+  border-radius: 0 0 50% 50%;
+  position: absolute;
+  bottom: -10px;
+  animation: flame-flicker 0.15s steps(1) infinite;
+}
+@keyframes flame-flicker {
+  0%,100% { height: 10px; background: linear-gradient(to bottom, #ffaa00, #ff4400, transparent); }
+  50% { height: 14px; background: linear-gradient(to bottom, #ffff00, #ff6600, transparent); }
+}
+
+/* Pixel monitor/screen on desk */
+.wt-monitor {
+  position: absolute;
+  bottom: 22px;
+}
+.wt-monitor-screen {
+  width: 32px; height: 24px;
+  background: #001100;
+  border: 2px solid #333;
+  font-size: 5px;
+  color: #00ff00;
+  font-family: monospace;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.3;
+  padding: 1px;
+  overflow: hidden;
+}
+.wt-monitor-stand {
+  width: 10px; height: 6px;
+  background: #555;
+  margin: 0 auto;
+}
+.wt-monitor-base {
+  width: 24px; height: 4px;
+  background: #444;
+  margin: 0 auto;
+}
+
+/* Reaction stars (hit effect) */
+.wt-impact {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 900;
+  color: #ff4400;
+  font-family: var(--font-pixel);
+  transform: rotate(15deg);
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+}
+
+/* Game */
+#game-window {
+  left: 30px; bottom: 50px;
+  width: min(220px, calc(100vw - 40px));
+}
+#mini-game-canvas {
+  width: 100%;
+  height: 120px;
+  background: #000;
+  display: block;
+  cursor: crosshair;
+}
+.game-score-bar {
+  background: #222;
+  color: #0f0;
+  font-size: 10px;
+  padding: 2px 6px;
+  font-family: var(--font-pixel);
+}
+
+/* Community */
+#community-window {
+  right: 10px; bottom: 50px;
+  width: min(280px, calc(100vw - 40px));
+}
+.post-item {
+  padding: 4px 6px;
+  border-bottom: 1px solid #ddd;
+  cursor: pointer;
+  font-size: 10px;
+}
+.post-item:hover { background: #f5f5ff; }
+.post-title { font-weight: bold; font-size: 10px; }
+.post-meta { color: #888; font-size: 9px; }
+
+/* =============================================
+   TASKBAR
+   ============================================= */
+#taskbar {
+  position: fixed;
+  bottom: 0; left: 0;
+  width: 100%;
+  height: var(--taskbar-h);
+  background: var(--win-gray);
+  border-top: 2px solid var(--pixel-border-light);
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  gap: 4px;
+  z-index: 100;
+}
+#start-btn {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: bold;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: var(--win-gray);
+  border: 2px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  display: flex; align-items: center; gap: 4px;
+  white-space: nowrap;
+}
+#start-btn:active {
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+  border-right-color: var(--pixel-border-light);
+  border-bottom-color: var(--pixel-border-light);
+}
+#start-btn .win-logo {
+  width: 14px; height: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+}
+#start-btn .win-logo span {
+  display: block;
+  border-radius: 0;
+}
+#start-btn .win-logo span:nth-child(1) { background: #f00; }
+#start-btn .win-logo span:nth-child(2) { background: #0f0; }
+#start-btn .win-logo span:nth-child(3) { background: #00f; }
+#start-btn .win-logo span:nth-child(4) { background: #ff0; }
+
+.taskbar-divider {
+  width: 2px;
+  height: 28px;
+  border-left: 1px solid var(--pixel-border-darker);
+  border-right: 1px solid var(--pixel-border-light);
+  flex-shrink: 0;
+}
+
+/* Work button (panic button) */
+#work-btn {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: #ffff99;
+  border: 2px solid;
+  border-top-color: #ffffcc;
+  border-left-color: #ffffcc;
+  border-right-color: #999900;
+  border-bottom-color: #999900;
+  white-space: nowrap;
+  font-weight: bold;
+  flex-shrink: 0;
+  animation: workbtn-idle 1.5s ease-in-out infinite;
+}
+@keyframes workbtn-idle {
+  0%,100% { background: #ffff99; }
+  50% { background: #ffffcc; }
+}
+#work-btn:active {
+  border-top-color: #999900;
+  border-left-color: #999900;
+  border-right-color: #ffffcc;
+  border-bottom-color: #ffffcc;
+  animation: none;
+  background: #cccc66;
+}
+#work-btn.panic {
+  background: #ff4444;
+  color: white;
+  animation: panic-pulse 0.3s ease-in-out infinite;
+}
+@keyframes panic-pulse {
+  0%,100% { background: #ff4444; }
+  50% { background: #ff0000; }
+}
+
+/* Slacking buttons in taskbar */
+.slack-tab {
+  height: 28px;
+  padding: 0 6px;
+  font-size: 9px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: var(--win-gray);
+  border: 2px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.slack-tab.active {
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+  border-right-color: var(--pixel-border-light);
+  border-bottom-color: var(--pixel-border-light);
+  background: #b0b0b0;
+}
+.slack-tab .dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  margin-right: 3px;
+  vertical-align: middle;
+}
+
+/* Clock */
+#taskbar-clock {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 0 8px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  border: 2px solid;
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+  border-right-color: var(--pixel-border-light);
+  border-bottom-color: var(--pixel-border-light);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* =============================================
+   HUD: SCORE + SUSPICION GAUGE
+   ============================================= */
+#hud {
+  position: fixed;
+  top: 8px; right: 8px;
+  z-index: 200;
+  background: var(--win-gray);
+  border: 2px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  padding: 4px 8px;
+  min-width: 160px;
+  font-size: 10px;
+}
+#hud .hud-title {
+  background: var(--win-blue);
+  color: white;
+  margin: -4px -8px 4px -8px;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: bold;
+}
+.hud-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; }
+.hud-label { font-size: 9px; margin-right: 6px; flex-shrink: 0; }
+.hud-value { font-weight: bold; font-size: 10px; }
+.gauge-bar {
+  width: 100px;
+  height: 10px;
+  background: #333;
+  border: 1px solid #000;
+  overflow: hidden;
+}
+.gauge-fill {
+  height: 100%;
+  transition: width 0.3s ease, background 0.3s;
+  background: var(--safe-green);
+}
+.gauge-fill.medium { background: #ff8800; }
+.gauge-fill.high { background: var(--danger-red); }
+.gauge-fill.critical {
+  background: var(--danger-red);
+  animation: gauge-blink 0.3s steps(1) infinite;
+}
+@keyframes gauge-blink {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* =============================================
+   BOSS CHARACTER
+   ============================================= */
+#boss {
+  position: fixed;
+  bottom: var(--taskbar-h);
+  z-index: 500;
+  display: none;
+  cursor: pointer;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#boss.from-right {
+  right: -10px;
+  transform: translateX(100px);
+}
+#boss.from-right.visible {
+  transform: translateX(0);
+}
+#boss.from-left {
+  left: -10px;
+  transform: translateX(-100px);
+}
+#boss.from-left.visible {
+  transform: translateX(0);
+}
+
+/* Pixel art boss face using CSS */
+.boss-body {
+  position: relative;
+  width: 64px;
+}
+.boss-pixel {
+  image-rendering: pixelated;
+}
+/* Boss speech bubble */
+.boss-bubble {
+  position: absolute;
+  top: -40px;
+  background: white;
+  border: 2px solid #333;
+  padding: 3px 6px;
+  font-size: 9px;
+  white-space: nowrap;
+  width: max-content;
+  max-width: 150px;
+  white-space: normal;
+}
+.boss-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 4px solid transparent;
+  border-top-color: #333;
+}
+#boss.from-right .boss-bubble { right: 0; }
+#boss.from-left .boss-bubble { left: 0; }
+
+/* =============================================
+   POPUP / NOTIFICATION
+   ============================================= */
+.event-popup {
+  position: fixed;
+  bottom: calc(var(--taskbar-h) + 10px);
+  right: 10px;
+  z-index: 600;
+  background: var(--win-gray);
+  border: 2px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  width: min(260px, calc(100vw - 20px));
+  box-shadow: 3px 3px 0 var(--pixel-border-darker);
+  display: none;
+  animation: popup-shake 0.2s ease;
+}
+@keyframes popup-shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.event-popup .title-bar { cursor: default; }
+.popup-body {
+  padding: 8px;
+  font-size: 10px;
+  background: var(--win-gray);
+}
+.popup-icon { font-size: 24px; float: left; margin-right: 8px; }
+.popup-text { overflow: hidden; }
+.popup-sender { font-weight: bold; font-size: 10px; margin-bottom: 2px; }
+.popup-msg { font-size: 9px; color: #333; margin-bottom: 6px; }
+.popup-timer {
+  font-size: 9px;
+  color: var(--danger-red);
+  font-weight: bold;
+}
+.popup-actions { display: flex; gap: 4px; margin-top: 6px; justify-content: flex-end; }
+.popup-actions button {
+  padding: 2px 10px;
+  font-size: 9px;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: var(--win-gray);
+  border: 2px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  height: 22px;
+}
+.popup-actions button:active {
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+}
+
+/* =============================================
+   SCREEN SHARE POPUP (special)
+   ============================================= */
+#screenshare-popup {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 700;
+  background: var(--win-gray);
+  border: 3px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  width: min(320px, calc(100vw - 20px));
+  box-shadow: 4px 4px 0 #000;
+  display: none;
+}
+#screenshare-popup .title-bar {
+  background: linear-gradient(to right, #800000, #cc2222);
+}
+#screenshare-body {
+  padding: 12px;
+  text-align: center;
+  font-size: 11px;
+}
+#screenshare-countdown {
+  font-size: 32px;
+  font-weight: bold;
+  color: var(--danger-red);
+  margin: 8px 0;
+  font-family: var(--font-pixel);
+  animation: count-pulse 1s steps(1) infinite;
+}
+@keyframes count-pulse {
+  0%,100% { color: var(--danger-red); }
+  50% { color: #ff6666; }
+}
+#screenshare-hint {
+  font-size: 9px;
+  color: #555;
+  margin-top: 4px;
+}
+
+/* =============================================
+   START SCREEN
+   ============================================= */
+#start-screen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #008080;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.start-box {
+  background: var(--win-gray);
+  border: 3px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  width: min(400px, 95vw);
+  box-shadow: 4px 4px 0 #000;
+  text-align: center;
+}
+.start-box .title-bar {
+  background: linear-gradient(to right, #000080, #1084d0);
+  cursor: default;
+}
+.start-content { padding: 16px 20px; }
+.game-title {
+  font-size: clamp(14px, 3.5vw, 20px);
+  font-weight: bold;
+  color: var(--win-blue);
+  margin-bottom: 4px;
+  font-family: var(--font-pixel);
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #888;
+}
+.game-subtitle {
+  font-size: 10px;
+  color: #555;
+  margin-bottom: 12px;
+}
+.pixel-boss-art {
+  margin: 10px auto;
+  image-rendering: pixelated;
+}
+.start-instructions {
+  background: white;
+  border: 2px inset #808080;
+  padding: 8px;
+  font-size: 9px;
+  text-align: left;
+  margin-bottom: 12px;
+  line-height: 1.7;
+}
+.start-instructions .key {
+  background: var(--win-gray);
+  border: 1px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  padding: 0 3px;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+}
+.big-btn {
+  padding: 6px 24px;
+  font-size: 12px;
+  font-weight: bold;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+  background: var(--win-gray);
+  border: 2px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  margin: 4px;
+}
+.big-btn:active {
+  border-top-color: var(--pixel-border-darker);
+  border-left-color: var(--pixel-border-darker);
+  border-right-color: var(--pixel-border-light);
+  border-bottom-color: var(--pixel-border-light);
+}
+.big-btn:hover { background: #d8d8d8; }
+
+/* =============================================
+   GAME OVER SCREEN
+   ============================================= */
+#gameover-screen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+#gameover-screen.visible { display: flex; }
+.gameover-box {
+  background: var(--win-gray);
+  border: 3px solid;
+  border-top-color: var(--pixel-border-light);
+  border-left-color: var(--pixel-border-light);
+  border-right-color: var(--pixel-border-darker);
+  border-bottom-color: var(--pixel-border-darker);
+  width: min(360px, 95vw);
+  box-shadow: 4px 4px 0 #000;
+  text-align: center;
+}
+.gameover-box .title-bar {
+  background: linear-gradient(to right, #800000, #cc0000);
+}
+.gameover-content { padding: 16px; }
+.gameover-big { font-size: clamp(18px, 4vw, 28px); font-weight: bold; color: #cc0000; margin-bottom: 6px; }
+.gameover-reason { font-size: 10px; color: #555; margin-bottom: 10px; }
+.gameover-score { font-size: 14px; font-weight: bold; color: var(--win-blue); margin-bottom: 4px; }
+.gameover-stats { font-size: 9px; color: #666; margin-bottom: 12px; line-height: 1.8; }
+.grade-box {
+  background: white;
+  border: 2px inset #808080;
+  padding: 8px;
+  margin-bottom: 12px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+/* =============================================
+   FLASH EFFECT
+   ============================================= */
+#flash {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 800;
+  transition: opacity 0.1s;
+}
+#flash.active { opacity: 0.6; }
+
+/* =============================================
+   SUSPICION FLASH (screen red tint)
+   ============================================= */
+#suspicion-flash {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: red;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 799;
+  transition: opacity 0.4s ease;
+}
+
+/* =============================================
+   FLOATING SCORE POPUP
+   ============================================= */
+.score-float {
+  position: fixed;
+  font-size: 12px;
+  font-weight: bold;
+  color: #008000;
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+  z-index: 900;
+  font-family: var(--font-pixel);
+  animation: float-up 1.2s ease forwards;
+}
+@keyframes float-up {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+
+/* =============================================
+   MINI GAME (simple dodge)
+   ============================================= */
+/* Handled by canvas */
+
+/* =============================================
+   RESPONSIVE TWEAKS
+   ============================================= */
+@media (max-width: 500px) {
+  #excel-window { width: calc(100vw - 16px); }
+  #hud { min-width: 130px; right: 4px; top: 4px; }
+  .gauge-bar { width: 70px; }
+  .taskbar-divider, #start-btn { display: none; }
+  #work-btn { font-size: 9px; padding: 0 6px; }
+}
+
+/* =============================================
+   WINDOW DRAG CURSOR
+   ============================================= */
+.pixel-window.dragging { cursor: move; z-index: 50; }
+
+/* Scrollbar retro */
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track { background: var(--win-gray); border: 1px solid #aaa; }
+::-webkit-scrollbar-thumb { background: var(--win-gray); border: 2px solid; border-top-color: var(--pixel-border-light); border-left-color: var(--pixel-border-light); border-right-color: var(--pixel-border-darker); border-bottom-color: var(--pixel-border-darker); }
+::-webkit-scrollbar-button { background: var(--win-gray); display: block; height: 16px; border: 1px solid #aaa; }
+</style>
+</head>
+<body>
+
+<!-- CRT scanline overlay -->
+<div id="crt-overlay"></div>
+
+<!-- Flash effect -->
+<div id="flash"></div>
+<div id="suspicion-flash"></div>
+
+<!-- ==================== START SCREEN ==================== -->
+<div id="start-screen">
+  <div class="start-box">
+    <div class="title-bar">
+      <span>📁 상사 몰래 딴짓하기 v1.0</span>
+      <div class="title-bar-btns">
+        <button>_</button>
+        <button>□</button>
+        <button>✕</button>
+      </div>
+    </div>
+    <div class="start-content">
+      <div class="game-title">🖥️ 상사 몰래 딴짓하기</div>
+      <div class="game-subtitle">Boss Watch - Stealth Office Simulator</div>
+
+      <!-- Pixel boss art (SVG inline) -->
+      <svg class="pixel-boss-art" width="80" height="80" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+        <!-- Body -->
+        <rect x="4" y="9" width="8" height="7" fill="#2244aa"/>
+        <!-- Neck -->
+        <rect x="6" y="7" width="4" height="3" fill="#ffcc99"/>
+        <!-- Head -->
+        <rect x="3" y="2" width="10" height="8" fill="#ffcc99"/>
+        <!-- Hair -->
+        <rect x="3" y="2" width="10" height="2" fill="#222"/>
+        <rect x="3" y="4" width="2" height="1" fill="#222"/>
+        <!-- Eyes - angry -->
+        <rect x="5" y="5" width="2" height="1" fill="#333"/>
+        <rect x="9" y="5" width="2" height="1" fill="#333"/>
+        <!-- Eyebrow angry -->
+        <rect x="5" y="4" width="3" height="1" fill="#222" transform="rotate(-5,6,4.5)"/>
+        <rect x="8" y="4" width="3" height="1" fill="#222" transform="rotate(5,10,4.5)"/>
+        <!-- Mouth - frown -->
+        <rect x="6" y="7" width="4" height="1" fill="#cc6655"/>
+        <!-- Tie -->
+        <rect x="7" y="9" width="2" height="5" fill="#cc0000"/>
+        <rect x="6" y="10" width="4" height="1" fill="#cc0000"/>
+      </svg>
+
+      <div class="start-instructions">
+        📋 <b>게임 방법</b><br><br>
+        • 하단 <span class="key">딴짓 버튼</span>을 눌러 딴짓창을 열고 점수 획득<br>
+        • 상사 등장 시 즉시 <span class="key">업무중</span> 버튼 클릭!<br>
+        • 메신저/화면공유 알림은 빠르게 닫으세요<br>
+        • 의심 게이지가 꽉 차면 게임오버!<br>
+        • 시간이 갈수록 상사가 자주 등장합니다
+      </div>
+      <button class="big-btn" onclick="startGame()">▶ 출근하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GAME OVER SCREEN ==================== -->
+<div id="gameover-screen">
+  <div class="gameover-box">
+    <div class="title-bar">
+      <span>⚠️ 경고: 업무태만 적발!</span>
+      <div class="title-bar-btns">
+        <button>✕</button>
+      </div>
+    </div>
+    <div class="gameover-content">
+      <div class="gameover-big">🚨 적발되었습니다!</div>
+      <div class="gameover-reason" id="gameover-reason">상사에게 딴짓하다 들켰습니다...</div>
+      <div class="gameover-score">최종 점수: <span id="final-score">0</span>점</div>
+      <div class="grade-box" id="grade-display">?</div>
+      <div class="gameover-stats" id="gameover-stats"></div>
+      <button class="big-btn" onclick="restartGame()">🔄 다시 출근</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DESKTOP ==================== -->
+<div id="desktop">
+
+  <!-- Desktop Icons -->
+  <div class="desktop-icon" style="left:10px;top:10px;" ondblclick="openWindow('excel')">
+    <svg class="icon-img" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" fill="#1e7145"/>
+      <rect x="4" y="4" width="18" height="24" fill="white" rx="1"/>
+      <rect x="4" y="4" width="18" height="4" fill="#1e7145"/>
+      <text x="7" y="12" font-size="3.5" fill="#1e7145" font-family="monospace">2026매출</text>
+      <text x="7" y="16" font-size="3.5" fill="#555" font-family="monospace">정리(3)</text>
+      <text x="7" y="22" font-size="3" fill="#888" font-family="monospace">.xlsx</text>
+    </svg>
+    <div class="icon-label">2026매출정리(3).xlsx</div>
+  </div>
+
+  <div class="desktop-icon" style="left:10px;top:90px;" ondblclick="openWindow('excel')">
+    <svg class="icon-img" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" fill="#c55a11"/>
+      <rect x="4" y="4" width="18" height="24" fill="white" rx="1"/>
+      <rect x="4" y="4" width="18" height="4" fill="#c55a11"/>
+      <text x="5" y="12" font-size="3" fill="#c55a11" font-family="monospace">최종진짜</text>
+      <text x="5" y="16" font-size="3" fill="#555" font-family="monospace">최종_v2</text>
+      <text x="5" y="22" font-size="3" fill="#888" font-family="monospace">.ppt</text>
+    </svg>
+    <div class="icon-label">최종진짜최종_v2.ppt</div>
+  </div>
+
+  <div class="desktop-icon" style="left:10px;top:170px;" ondblclick="openWindow('excel')">
+    <svg class="icon-img" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" fill="#1e7145"/>
+      <rect x="4" y="4" width="18" height="24" fill="white" rx="1"/>
+      <rect x="4" y="4" width="18" height="4" fill="#1e7145"/>
+      <text x="5" y="12" font-size="3" fill="#1e7145" font-family="monospace">수정본_</text>
+      <text x="5" y="16" font-size="3" fill="#555" font-family="monospace">final_real</text>
+      <text x="5" y="20" font-size="3" fill="#555" font-family="monospace">final</text>
+      <text x="5" y="24" font-size="3" fill="#888" font-family="monospace">.xlsx</text>
+    </svg>
+    <div class="icon-label">수정본_final_realfinal.xlsx</div>
+  </div>
+
+  <!-- ==================== EXCEL WINDOW ==================== -->
+  <div class="pixel-window" id="excel-window">
+    <div class="title-bar" id="excel-title">
+      <span>📊 2026매출정리(3).xlsx - Microsoft Excel</span>
+      <div class="title-bar-btns">
+        <button>_</button>
+        <button>□</button>
+        <button onclick="void(0)">✕</button>
+      </div>
+    </div>
+    <div class="menu-bar">
+      <span>파일(F)</span><span>편집(E)</span><span>보기(V)</span><span>삽입(I)</span><span>서식(O)</span><span>도구(T)</span>
+    </div>
+    <div class="excel-toolbar">
+      <button>저장</button><button>실행취소</button><button>굵게</button>
+      <button>기울임</button><button>합계</button><button>정렬</button>
+    </div>
+    <div class="window-content" style="height:calc(100% - 66px);">
+      <div class="excel-grid" id="excel-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SHOP WINDOW ==================== -->
+  <div class="pixel-window slack-window" id="shop-window">
+    <div class="title-bar">
+      <span>🛒 초특가쇼핑몰 - 오늘만 이가격!</span>
+      <div class="title-bar-btns">
+        <button>_</button>
+        <button onclick="closeSlackWindow('shop')">✕</button>
+      </div>
+    </div>
+    <div class="menu-bar">
+      <span>베스트</span><span>특가</span><span>패션</span><span>전자제품</span>
+    </div>
+    <div class="window-content" style="max-height:200px;overflow-y:auto;padding:4px;">
+      <div id="shop-items"></div>
+    </div>
+  </div>
+
+  <!-- ==================== WEBTOON WINDOW ==================== -->
+  <div class="pixel-window slack-window" id="webtoon-window">
+    <div class="title-bar">
+      <span>📖 개침략.manhwa - 뷰어</span>
+      <div class="title-bar-btns">
+        <button>_</button>
+        <button onclick="closeSlackWindow('webtoon')">✕</button>
+      </div>
+    </div>
+    <div class="menu-bar">
+      <span>홈</span><span>연재</span><span>완결</span><span>★즐겨찾기</span>
+    </div>
+    <!-- viewer bar: episode info + next button -->
+    <div class="wt-viewer-bar">
+      <span>🐶 개들의 침략 <span class="wt-ep-badge" id="wt-ep-badge">1화</span></span>
+      <button class="wt-next-btn" onclick="webtoonNext()">다음화 ▶</button>
+    </div>
+    <div class="window-content" style="padding:0;">
+      <div class="wt-scroll" id="webtoon-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME WINDOW ==================== -->
+  <div class="pixel-window slack-window" id="game-window">
+    <div class="title-bar">
+      <span>🎮 별피하기.exe</span>
+      <div class="title-bar-btns">
+        <button>_</button>
+        <button onclick="closeSlackWindow('game')">✕</button>
+      </div>
+    </div>
+    <div class="window-content">
+      <div class="game-score-bar">SCORE: <span id="mini-score">0</span> | 클릭해서 닷지!</div>
+      <canvas id="mini-game-canvas" width="220" height="120"></canvas>
+    </div>
+  </div>
+
+  <!-- ==================== COMMUNITY WINDOW ==================== -->
+  <div class="pixel-window slack-window" id="community-window">
+    <div class="title-bar">
+      <span>💬 직장인 커뮤니티 - 오늘의HOT</span>
+      <div class="title-bar-btns">
+        <button>_</button>
+        <button onclick="closeSlackWindow('community')">✕</button>
+      </div>
+    </div>
+    <div class="menu-bar">
+      <span>HOT</span><span>실시간</span><span>질문</span><span>유머</span>
+    </div>
+    <div class="window-content" style="max-height:200px;overflow-y:auto;">
+      <div id="community-posts"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BOSS ==================== -->
+  <div id="boss" onclick="bossClick()">
+    <div class="boss-body">
+      <div class="boss-bubble" id="boss-bubble">집중 잘하고 계시죠?</div>
+      <!-- Pixel boss SVG -->
+      <svg width="64" height="80" viewBox="0 0 16 20" xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated;display:block;">
+        <!-- Body suit -->
+        <rect x="3" y="11" width="10" height="9" fill="#1a3a7a"/>
+        <!-- Shirt -->
+        <rect x="6" y="11" width="4" height="9" fill="white"/>
+        <!-- Tie -->
+        <rect x="7" y="11" width="2" height="7" fill="#cc0000"/>
+        <!-- Arms -->
+        <rect x="1" y="11" width="2" height="6" fill="#1a3a7a"/>
+        <rect x="13" y="11" width="2" height="6" fill="#1a3a7a"/>
+        <!-- Hands -->
+        <rect x="0" y="16" width="2" height="2" fill="#ffcc99"/>
+        <rect x="14" y="16" width="2" height="2" fill="#ffcc99"/>
+        <!-- Neck -->
+        <rect x="6" y="9" width="4" height="3" fill="#ffcc99"/>
+        <!-- Head -->
+        <rect x="3" y="2" width="10" height="8" fill="#ffcc99"/>
+        <!-- Hair (receding) -->
+        <rect x="3" y="2" width="10" height="2" fill="#111"/>
+        <rect x="3" y="4" width="2" height="1" fill="#111"/>
+        <rect x="11" y="4" width="2" height="1" fill="#111"/>
+        <!-- Eyes (beady) -->
+        <rect x="5" y="5" width="2" height="2" fill="#111"/>
+        <rect x="9" y="5" width="2" height="2" fill="#111"/>
+        <!-- Glasses -->
+        <rect x="4" y="5" width="4" height="3" fill="none" stroke="#333" stroke-width="0.5"/>
+        <rect x="8" y="5" width="4" height="3" fill="none" stroke="#333" stroke-width="0.5"/>
+        <rect x="8" y="6" width="1" height="1" fill="#333"/>
+        <!-- Nose -->
+        <rect x="7" y="7" width="2" height="1" fill="#e0a080"/>
+        <!-- Mouth -->
+        <rect x="6" y="8" width="4" height="1" fill="#aa7766"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ==================== MESSENGER POPUP ==================== -->
+  <div class="event-popup" id="messenger-popup">
+    <div class="title-bar">
+      <span>💬 네이트온 메신저</span>
+      <div class="title-bar-btns">
+        <button onclick="dismissMessenger(true)">✕</button>
+      </div>
+    </div>
+    <div class="popup-body">
+      <div class="popup-icon">👔</div>
+      <div class="popup-text">
+        <div class="popup-sender" id="msg-sender">김대리</div>
+        <div class="popup-msg" id="msg-text">확인하셨나요?</div>
+        <div class="popup-timer">⏱ <span id="msg-timer">5</span>초 안에 닫으세요!</div>
+      </div>
+      <div style="clear:both;"></div>
+      <div class="popup-actions">
+        <button onclick="dismissMessenger(false)">무시</button>
+        <button onclick="dismissMessenger(true)">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN SHARE POPUP ==================== -->
+  <div class="event-popup" id="screenshare-popup" style="bottom:auto;right:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(320px,95vw);z-index:700;">
+    <div class="title-bar" style="background:linear-gradient(to right, #800000, #cc2222);">
+      <span>📡 화면공유 요청</span>
+      <div class="title-bar-btns">
+        <button onclick="void(0)">✕</button>
+      </div>
+    </div>
+    <div class="popup-body" style="text-align:center;">
+      <div style="font-size:28px;margin:4px 0;">📺</div>
+      <div style="font-weight:bold;font-size:11px;margin-bottom:4px;">박팀장님이 화면 공유를 요청했습니다!</div>
+      <div style="font-size:9px;color:#555;margin-bottom:8px;">지금 화면이 그대로 보입니다!</div>
+      <div id="screenshare-countdown">5</div>
+      <div id="screenshare-hint" style="font-size:9px;color:#c00;">⚠️ 딴짓창 <span id="open-count">0</span>개 열려있음 - 업무중 버튼 클릭!</div>
+    </div>
+  </div>
+
+</div><!-- end #desktop -->
+
+<!-- ==================== TASKBAR ==================== -->
+<div id="taskbar">
+  <button id="start-btn">
+    <div class="win-logo"><span></span><span></span><span></span><span></span></div>
+    시작
+  </button>
+  <div class="taskbar-divider"></div>
+  <!-- Panic / work button -->
+  <button id="work-btn" onclick="panicToWork()">📊 업무중</button>
+  <div class="taskbar-divider"></div>
+  <!-- Slacking tabs -->
+  <button class="slack-tab" id="tab-shop" onclick="toggleSlackWindow('shop')" style="display:none;">
+    <span class="dot" style="background:#ff6600;"></span>🛒쇼핑
+  </button>
+  <button class="slack-tab" id="tab-webtoon" onclick="toggleSlackWindow('webtoon')" style="display:none;">
+    <span class="dot" style="background:#ff00ff;"></span>📖웹툰
+  </button>
+  <button class="slack-tab" id="tab-game" onclick="toggleSlackWindow('game')" style="display:none;">
+    <span class="dot" style="background:#00aaff;"></span>🎮게임
+  </button>
+  <button class="slack-tab" id="tab-community" onclick="toggleSlackWindow('community')" style="display:none;">
+    <span class="dot" style="background:#00cc00;"></span>💬커뮤
+  </button>
+  <!-- Clock -->
+  <div id="taskbar-clock">오전 09:00</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-title">📊 상태판</div>
+  <div class="hud-row">
+    <span class="hud-label">점수:</span>
+    <span class="hud-value" id="hud-score">0</span>
+  </div>
+  <div class="hud-row">
+    <span class="hud-label">시간:</span>
+    <span class="hud-value" id="hud-time">00:00</span>
+  </div>
+  <div class="hud-row">
+    <span class="hud-label">의심도:</span>
+    <div class="gauge-bar">
+      <div class="gauge-fill" id="gauge-fill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =============================================
+   GAME STATE
+   ============================================= */
+const state = {
+  running: false,
+  score: 0,
+  suspicion: 0,       // 0-100
+  elapsed: 0,         // seconds
+  slackActions: 0,
+  bossEvades: 0,
+  openWindows: new Set(), // which slack windows are open
+  gameLoopId: null,
+  eventTimerId: null,
+  messengerTimerId: null,
+  screenshareTimerId: null,
+  bossTimerId: null,
+  bossVisible: false,
+  bossFrom: 'right',
+  eventInterval: 8000,  // ms between events, decreases over time
+  lastEventTime: 0,
+  miniGameScore: 0,
+  gameTime: 0,
+  phase: 'start', // 'start', 'playing', 'over'
+};
+
+/* =============================================
+   EXCEL GRID DATA
+   ============================================= */
+function buildExcel() {
+  const grid = document.getElementById('excel-grid');
+  const headers = ['A','B','C','D','E','F','G','H'];
+  const rowData = [
+    ['분기','1월','2월','3월','합계','목표','달성률','비고'],
+    ['1분기','1,240','988','1,102','3,330','3,500','95.1%','검토필요'],
+    ['2분기','1,355','1,422','1,189','3,966','3,800','104.4%','초과달성'],
+    ['3분기','989','1,011','1,233','3,233','3,600','89.8%','미달'],
+    ['4분기','1,450','1,388','','','4,000','','집계중'],
+    ['합계','5,034','4,809','3,524','','14,900','',''],
+    ['','','','','','','',''],
+    ['※ 수정본_final_realfinal 참조','','','','','','',''],
+    ['최종확인: 김대리 2026-01-15','','','','','','',''],
+  ];
+  let html = '<table><thead><tr><th style="min-width:30px;"></th>';
+  headers.forEach(h => html += `<th>${h}</th>`);
+  html += '</tr></thead><tbody>';
+  rowData.forEach((row, ri) => {
+    html += `<tr><td class="row-header">${ri+1}</td>`;
+    row.forEach((cell, ci) => {
+      html += `<td onclick="selectCell(this)" class="${ri===0?'selected':''}">${cell}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  grid.innerHTML = html;
+}
+function selectCell(el) {
+  document.querySelectorAll('.excel-grid td').forEach(td => td.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+/* =============================================
+   SHOP ITEMS
+   ============================================= */
+const shopItems = [
+  { emoji:'👟', name:'나이키 에어맥스', price:'129,000원', tag:'오늘마감!' },
+  { emoji:'💻', name:'무선 키보드+마우스', price:'34,900원', tag:'할인중' },
+  { emoji:'🧢', name:'볼캡 모자', price:'19,800원', tag:'인기' },
+  { emoji:'🍜', name:'라면 40봉 박스', price:'22,500원', tag:'최저가' },
+  { emoji:'📱', name:'폰 케이스', price:'8,900원', tag:'당일배송' },
+  { emoji:'🪑', name:'허리보호 의자쿠션', price:'45,000원', tag:'직장인필수' },
+];
+function buildShop() {
+  const el = document.getElementById('shop-items');
+  el.innerHTML = shopItems.map((item,i) =>
+    `<div class="shop-item" onclick="buyItem(${i})">
+      <div class="shop-icon">${item.emoji}</div>
+      <div class="shop-info">
+        <div class="shop-name">${item.name} <span style="background:#ff0;font-size:8px;padding:1px 3px;">${item.tag}</span></div>
+        <div class="shop-price">${item.price}</div>
+      </div>
+      <button class="shop-btn">담기</button>
+    </div>`
+  ).join('');
+}
+function buyItem(i) {
+  if (!state.running) return;
+  addScore(15, '🛒 +15');
+  state.slackActions++;
+  const el = document.querySelector(`#shop-items .shop-item:nth-child(${i+1}) .shop-btn`);
+  if (el) { el.textContent = '완료!'; el.style.background='#006600'; }
+  setTimeout(buildShop, 1500);
+}
+
+/* =============================================
+   WEBTOON — 개들의 침략 (강아지 SF 병맛 개그)
+   ============================================= */
+
+/* ── 픽셀 강아지 SVG 생성기 ──────────────────── */
+// color: 'white'|'beige'|'brown'|'black'
+// pose: 'sit'|'stand'|'salute'|'shocked'|'run'|'bow'|'point'|'sleep'
+function dogSVG(color, pose, flipX) {
+  const cols = {
+    white:  { body:'#f5f5f0', ear:'#e8e0d8', nose:'#ff9999', eye:'#222', shadow:'#ccc' },
+    beige:  { body:'#e8d4a8', ear:'#d4b888', nose:'#cc7777', eye:'#333', shadow:'#c4a878' },
+    brown:  { body:'#8B5E3C', ear:'#6B3E1C', nose:'#cc5544', eye:'#111', shadow:'#5a3020' },
+    black:  { body:'#333',    ear:'#111',    nose:'#ff7777', eye:'#888', shadow:'#000' },
+  };
+  const c = cols[color] || cols.white;
+  const flip = flipX ? 'transform="scale(-1,1) translate(-32,0)"' : '';
+
+  // Shared parts builder
+  const head = (hx,hy) => `
+    <!-- head -->
+    <rect x="${hx}" y="${hy}" width="14" height="12" rx="3" fill="${c.body}" stroke="#333" stroke-width="1"/>
+    <!-- ear L -->
+    <rect x="${hx-1}" y="${hy-4}" width="5" height="7" rx="2" fill="${c.ear}" stroke="#333" stroke-width="1"/>
+    <!-- ear R -->
+    <rect x="${hx+10}" y="${hy-4}" width="5" height="7" rx="2" fill="${c.ear}" stroke="#333" stroke-width="1"/>
+    <!-- eye L -->
+    <rect x="${hx+2}" y="${hy+3}" width="3" height="3" rx="1" fill="${c.eye}"/>
+    <rect x="${hx+2}" y="${hy+3}" width="1" height="1" fill="white"/>
+    <!-- eye R -->
+    <rect x="${hx+9}" y="${hy+3}" width="3" height="3" rx="1" fill="${c.eye}"/>
+    <rect x="${hx+9}" y="${hy+3}" width="1" height="1" fill="white"/>
+    <!-- nose -->
+    <ellipse cx="${hx+7}" cy="${hy+9}" rx="3" ry="2" fill="${c.nose}" stroke="#aa3333" stroke-width="0.5"/>
+    <!-- mouth -->
+    <path d="M${hx+5} ${hy+11} Q${hx+7} ${hy+13} ${hx+9} ${hy+11}" stroke="#555" stroke-width="1" fill="none"/>`;
+
+  let body = '';
+  if (pose === 'sit') {
+    body = `<g ${flip}>
+      <!-- body -->
+      <rect x="9" y="20" width="14" height="12" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- haunches -->
+      <rect x="6" y="28" width="7" height="8" rx="3" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="19" y="28" width="7" height="8" rx="3" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- front paws -->
+      <rect x="9" y="32" width="5" height="5" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="18" y="32" width="5" height="5" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- tail -->
+      <path d="M23 22 Q32 14 28 8" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M23 22 Q32 14 28 8" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(9,6)}
+    </g>`;
+  } else if (pose === 'stand') {
+    body = `<g ${flip}>
+      <rect x="9" y="20" width="14" height="11" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="9" y="30" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="19" y="30" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="10" y="28" width="4" height="7" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="18" y="28" width="4" height="7" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <path d="M23 22 Q30 15 26 8" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M23 22 Q30 15 26 8" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(9,6)}
+    </g>`;
+  } else if (pose === 'salute') {
+    body = `<g ${flip}>
+      <rect x="9" y="19" width="14" height="11" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="9" y="29" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="19" y="29" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- saluting arm -->
+      <rect x="21" y="20" width="4" height="10" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-50,23,22)"/>
+      <!-- other arm -->
+      <rect x="8" y="22" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <path d="M23 21 Q31 14 27 7" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M23 21 Q31 14 27 7" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(9,5)}
+      <!-- military hat -->
+      <rect x="8" y="3" width="16" height="4" rx="1" fill="#224488" stroke="#112255" stroke-width="1"/>
+      <rect x="10" y="1" width="12" height="4" rx="1" fill="#334499" stroke="#112255" stroke-width="1"/>
+      <rect x="14" y="0" width="4" height="2" fill="#ffcc00"/>
+    </g>`;
+  } else if (pose === 'shocked') {
+    body = `<g ${flip}>
+      <rect x="9" y="20" width="14" height="11" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="9" y="30" width="4" height="7" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="19" y="30" width="4" height="7" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- arms up shocked -->
+      <rect x="5" y="18" width="4" height="9" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(40,7,20)"/>
+      <rect x="23" y="18" width="4" height="9" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-40,25,20)"/>
+      <path d="M23 22 Q32 16 28 9" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M23 22 Q32 16 28 9" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(9,6)}
+      <!-- shocked eyes (big) -->
+      <rect x="11" y="9" width="4" height="4" rx="1" fill="white" stroke="#333" stroke-width="1"/>
+      <rect x="12" y="10" width="2" height="2" fill="${c.eye}"/>
+      <rect x="17" y="9" width="4" height="4" rx="1" fill="white" stroke="#333" stroke-width="1"/>
+      <rect x="18" y="10" width="2" height="2" fill="${c.eye}"/>
+      <!-- O mouth -->
+      <ellipse cx="16" cy="15" rx="2" ry="2" fill="white" stroke="#555" stroke-width="1"/>
+    </g>`;
+  } else if (pose === 'run') {
+    body = `<g ${flip}>
+      <rect x="8" y="17" width="16" height="10" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-10,16,22)"/>
+      <!-- legs running -->
+      <rect x="9" y="25" width="4" height="9" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(20,11,28)"/>
+      <rect x="15" y="25" width="4" height="9" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-15,17,28)"/>
+      <rect x="11" y="22" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-20,13,26)"/>
+      <rect x="19" y="22" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(10,21,26)"/>
+      <path d="M24 19 Q32 12 28 6" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M24 19 Q32 12 28 6" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(8,4)}
+    </g>`;
+  } else if (pose === 'bow') {
+    body = `<g ${flip}>
+      <!-- bowing - body angled forward -->
+      <rect x="7" y="22" width="18" height="9" rx="2" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-30,16,26)"/>
+      <rect x="10" y="30" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="18" y="30" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <path d="M22 24 Q28 18 22 12" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M22 24 Q28 18 22 12" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(5,12)}
+    </g>`;
+  } else if (pose === 'point') {
+    body = `<g ${flip}>
+      <rect x="9" y="19" width="14" height="11" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="9" y="29" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="19" y="29" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- pointing arm -->
+      <rect x="22" y="21" width="10" height="4" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- other arm down -->
+      <rect x="8" y="22" width="4" height="8" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <path d="M23 21 Q31 14 27 7" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M23 21 Q31 14 27 7" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(9,5)}
+    </g>`;
+  } else if (pose === 'sleep') {
+    body = `<g ${flip}>
+      <!-- sleeping on side -->
+      <rect x="4" y="24" width="18" height="10" rx="4" fill="${c.body}" stroke="#333" stroke-width="1" transform="rotate(-5,13,29)"/>
+      <rect x="4" y="30" width="6" height="5" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <rect x="16" y="30" width="6" height="5" rx="2" fill="${c.body}" stroke="#333" stroke-width="1"/>
+      <!-- tail curled -->
+      <path d="M20 25 Q28 20 26 14 Q24 10 20 12" stroke="${c.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M20 25 Q28 20 26 14 Q24 10 20 12" stroke="#333" stroke-width="1" fill="none" stroke-linecap="round"/>
+      ${head(4,10)}
+      <!-- closed eyes -->
+      <path d="M13 13 Q15 11 17 13" stroke="${c.eye}" stroke-width="1.5" fill="none"/>
+      <path d="M7 13 Q9 11 11 13" stroke="${c.eye}" stroke-width="1.5" fill="none"/>
+      <!-- Z Z Z -->
+      <text x="20" y="14" font-size="6" fill="#888" font-family="monospace" font-weight="bold">z</text>
+      <text x="23" y="10" font-size="7" fill="#aaa" font-family="monospace" font-weight="bold">z</text>
+      <text x="27" y="6" font-size="8" fill="#ccc" font-family="monospace" font-weight="bold">Z</text>
+    </g>`;
+  } else {
+    body = `<g ${flip}>${head(9,6)}</g>`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40" width="32" height="40" style="image-rendering:pixelated;overflow:visible;">${body}</svg>`;
+}
+
+/* ── 말풍선 헬퍼 ───────────────────────────── */
+function bubble(text, x, y, tailClass, extraStyle, shout) {
+  const cls = `wt-bubble ${tailClass||''} ${shout?'shout':''}`;
+  return `<div class="${cls}" style="left:${x}px;top:${y}px;${extraStyle||''}">${text}</div>`;
+}
+function thoughtBubble(text, x, y) {
+  return `<div class="wt-bubble thought" style="left:${x}px;top:${y}px;">${text}</div>`;
+}
+function sfx(text, x, y, rot) {
+  rot = rot||0;
+  return `<div class="wt-sfx" style="left:${x}px;top:${y}px;transform:rotate(${rot}deg);">${text}</div>`;
+}
+function dog(color, pose, x, y, flipX, scale) {
+  scale = scale||1;
+  return `<div class="wt-dog-wrap" style="left:${x}px;top:${y}px;transform:scale(${scale});transform-origin:left top;">${dogSVG(color,pose,flipX)}</div>`;
+}
+function ufo(x, y) {
+  return `<div class="wt-ufo" style="left:${x}px;top:${y}px;">
+    <div class="wt-ufo-dome"></div>
+    <div class="wt-ufo-body">
+      <div class="wt-ufo-light" style="left:4px;background:#ff4;">⬤</div>
+      <div class="wt-ufo-light" style="left:16px;background:#f84;animation-delay:0.3s;">⬤</div>
+    </div>
+    <div class="wt-ufo-beam"></div>
+  </div>`;
+}
+function rocket(x, y) {
+  return `<div style="position:absolute;left:${x}px;top:${y}px;">
+    <div class="wt-rocket-body">
+      <div class="wt-rocket-window"></div>
+      <div class="wt-rocket-fin-l"></div>
+      <div class="wt-rocket-fin-r"></div>
+      <div class="wt-rocket-flame"></div>
+    </div>
+  </div>`;
+}
+
+/* ── 에피소드 데이터 ────────────────────────── */
+// 각 에피소드: { title, cuts: [{scene:HTML, caption:str, height:px}, ...] }
+const webtoonEpisodes = [
+
+  // EP 1 ─ 작전 회의
+  {
+    title: '1화 - 대작전: 지구 침략 개시',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${ufo(20,15)}
+          ${ufo(140,5)}
+          ${dog('white','salute',30,45,false,1.5)}
+          ${dog('beige','salute',110,50,true,1.4)}
+          ${dog('brown','salute',70,42,false,1.4)}
+          ${bubble('드디어 지구 침략을<br>개시한다!',60,4,'tail-bl','font-weight:bold;font-size:9px;')}
+        `,
+        caption: '지구로부터 384,400km — 달 궤도 상공. 개 연합 함대 사령관실.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          <div class="wt-bg-earth" style="right:10px;bottom:5px;width:50px;height:50px;"></div>
+          ${dog('white','shocked',20,30,false,1.5)}
+          ${dog('beige','sit',100,40,false,1.3)}
+          ${bubble('근데... 간식은<br>챙겼어?',48,4,'tail-bl','')}
+          ${bubble('아.',120,4,'tail-bl','background:#ffe0e0;',true)}
+          ${sfx('침묵',140,60,-10)}
+        `,
+        caption: '...'
+      }
+    ]
+  },
+
+  // EP 2 ─ 우주선 오작동
+  {
+    title: '2화 - 우주선 시스템 오류',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${rocket(100,10)}
+          ${dog('brown','point',20,40,false,1.5)}
+          ${bubble('지구 침략 개시.<br>버튼 눌러.',30,5,'tail-bl','')}
+          ${dog('black','sit',110,55,false,1.2)}
+          ${bubble('넵!',140,22,'tail-bl','',true)}
+        `,
+        caption: '지구까지 남은 거리: 3만km'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${rocket(90,5)}
+          ${dog('black','shocked',90,55,false,1.4)}
+          <div style="position:absolute;left:10px;top:8px;background:#001100;border:2px solid #00ff00;padding:4px;font-size:8px;color:#00ff00;font-family:monospace;line-height:1.5;">
+            ⚠ ERROR 404<br>배변패드 교체 필요<br>▶ 추진체 정지
+          </div>
+          ${sfx('삑—!!',120,60,-15)}
+          ${bubble('지금?!',110,20,'tail-bl','background:#ffe;',true)}
+        `,
+        caption: '배변패드 센서가 전체 추진 시스템과 연동되어 있었다.'
+      }
+    ]
+  },
+
+  // EP 3 ─ 인간 나약설
+  {
+    title: '3화 - 인간의 나약함에 대하여',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('white','stand',20,38,false,1.6)}
+          ${dog('beige','sit',130,45,false,1.3)}
+          ${bubble('인간들은 나약하다.<br>공 하나면 끝.',32,4,'tail-bl','')}
+          ${thoughtBubble('(맞는 말이긴 한데)',142,50)}
+        `,
+        caption: '지구 침략 D-7일. 최종 전략 발표.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          <!-- 공이 날아옴 -->
+          <div style="position:absolute;left:20px;top:30px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8,#f60);border:2px solid #c40;"></div>
+          ${sfx('휙',50,15,20)}
+          ${dog('white','run',120,40,true,1.6)}
+          ${bubble('헥헥!!',138,4,'tail-br','background:#fffde0;',true)}
+          ${dog('beige','shocked',10,50,false,1.2)}
+          ${bubble('역시...',14,22,'tail-bl','')}
+        `,
+        caption: '전략 발표는 공 한 개로 종료되었다.'
+      }
+    ]
+  },
+
+  // EP 4 ─ 위장 작전
+  {
+    title: '4화 - 위장 잠입 작전',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('brown','salute',20,35,false,1.5)}
+          ${dog('white','stand',110,42,false,1.4)}
+          ${bubble('임무: 인간으로 위장해<br>회사에 잠입하라.',30,4,'tail-bl','')}
+          <!-- tie on dog -->
+          <div style="position:absolute;left:127px;top:56px;width:6px;height:12px;background:#cc0000;clip-path:polygon(2px 0,4px 0,6px 12px,0 12px);"></div>
+        `,
+        caption: '작전명: 오피스독 — 넥타이를 매면 인간이 된다.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('white','sit',100,38,false,1.4)}
+          <!-- tie -->
+          <div style="position:absolute;left:117px;top:52px;width:6px;height:14px;background:#0033cc;"></div>
+          <!-- monitor -->
+          <div class="wt-monitor" style="left:30px;">
+            <div class="wt-monitor-screen">엑셀<br>작업중</div>
+            <div class="wt-monitor-stand"></div>
+            <div class="wt-monitor-base"></div>
+          </div>
+          ${bubble('저는 인간입니다.<br>멍멍— 아니 안녕하세요.',30,5,'tail-bl','')}
+          ${sfx('들킴',155,30,-5)}
+          <div style="position:absolute;right:8px;top:40px;font-size:20px;">👔</div>
+          ${bubble('...개 아니에요?',155,58,'tail-br','font-size:8px;')}
+        `,
+        caption: '꼬리를 감추지 못했다.'
+      }
+    ]
+  },
+
+  // EP 5 ─ 지구 방어선
+  {
+    title: '5화 - 지구 최후의 방어선',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          <div class="wt-bg-earth" style="bottom:5px;left:50%;transform:translateX(-50%);width:70px;height:70px;"></div>
+          ${ufo(10,10)}
+          ${ufo(150,5)}
+          ${ufo(80,0)}
+          ${dog('white','point',50,55,false,1.3)}
+          ${bubble('지구의 방어선을<br>돌파한다!!',40,5,'tail-bl','font-weight:bold;')}
+        `,
+        caption: '개 연합함대 3진 모두 지구 진입궤도 돌입.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          <div class="wt-bg-earth" style="bottom:5px;left:50%;transform:translateX(-50%);width:70px;height:70px;"></div>
+          ${dog('white','shocked',50,35,false,1.4)}
+          ${dog('beige','shocked',120,38,true,1.3)}
+          <!-- laser pointer dot on earth -->
+          <div style="position:absolute;bottom:30px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#ff0000;box-shadow:0 0 6px #f00;"></div>
+          ${sfx('빨간점!!',60,5,-8)}
+          ${bubble('저게 뭐야?!<br>레이저?!',40,25,'tail-bl','',true)}
+          ${bubble('쫓아야 해!!',130,25,'tail-br','',true)}
+        `,
+        caption: '누군가 레이저포인터를 꺼냈다. 작전은 중단되었다.'
+      }
+    ]
+  },
+
+  // EP 6 ─ 협상 시도
+  {
+    title: '6화 - 지구인과의 협상',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('brown','bow',10,40,false,1.5)}
+          <!-- human (stick figure with suit) -->
+          <div style="position:absolute;right:20px;top:25px;text-align:center;">
+            <div style="width:16px;height:16px;border-radius:50%;background:#ffcc99;border:2px solid #555;margin:0 auto;"></div>
+            <div style="width:12px;height:20px;background:#224;margin:0 auto;border:1px solid #111;"></div>
+            <div style="display:flex;justify-content:center;gap:2px;margin-top:1px;">
+              <div style="width:5px;height:14px;background:#224;border:1px solid #111;border-radius:0 0 3px 3px;"></div>
+              <div style="width:5px;height:14px;background:#224;border:1px solid #111;border-radius:0 0 3px 3px;"></div>
+            </div>
+          </div>
+          ${bubble('협상을 원합니다.<br>조건: 간식 무제한.',18,5,'tail-bl','')}
+          ${bubble('...그게 조건이에요?',148,5,'tail-br','')}
+        `,
+        caption: '역사상 최초의 개-인간 정상회담.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('brown','sit',20,40,false,1.5)}
+          ${dog('white','run',120,45,false,1.4)}
+          <!-- treat bag -->
+          <div style="position:absolute;left:75px;top:40px;width:18px;height:22px;background:#c8a060;border:2px solid #8a6030;border-radius:3px 3px 5px 5px;font-size:7px;text-align:center;line-height:22px;color:#fff;">🦴</div>
+          ${sfx('쾅!',55,5,-10)}
+          ${bubble('합의!',28,8,'tail-bl','',true)}
+          ${bubble('간식이다!!',130,8,'tail-bl','',true)}
+        `,
+        caption: '지구 침략은 조약으로 종결됐다. 조건: 간식 하루 3회.'
+      }
+    ]
+  },
+
+  // EP 7 ─ 행성 착각
+  {
+    title: '7화 - 항법 오류',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${rocket(90,5)}
+          ${dog('beige','point',20,35,false,1.5)}
+          <!-- GPS-like screen -->
+          <div style="position:absolute;left:15px;top:72px;background:#001100;border:2px solid #00ff00;padding:3px;font-size:7px;color:#00ff00;font-family:monospace;line-height:1.4;">
+            목적지: 지구<br>현재위치: ??
+          </div>
+          ${bubble('저게 지구다!<br>전속력 돌격!',35,5,'tail-bl','')}
+          <!-- wrong planet - red with rings -->
+          <div style="position:absolute;right:15px;top:20px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f84,#c22);border:2px solid #822;">
+            <div style="position:absolute;top:50%;left:-10px;right:-10px;height:6px;border-radius:50%;border:3px solid rgba(200,150,100,0.6);transform:translateY(-50%) rotate(-20deg);"></div>
+          </div>
+        `,
+        caption: '함대 항법사 왈: "GPS 앱이 업데이트됐습니다."'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${dog('beige','shocked',20,30,false,1.5)}
+          ${dog('brown','shocked',110,30,true,1.4)}
+          <!-- sign: 화성 -->
+          <div style="position:absolute;left:75px;top:15px;background:white;border:2px solid #333;padding:2px 6px;font-size:9px;font-weight:bold;color:#cc2200;">🪐 화성<br><span style="font-size:7px;font-weight:normal;color:#555;">Mars / 거주민 없음</span></div>
+          ${sfx('여기 화성?!',40,70,-5)}
+          ${thoughtBubble('항법사를 간식 없이 둬야겠다.',118,68)}
+        `,
+        caption: '화성까지 4,200만km를 낭비했다.'
+      }
+    ]
+  },
+
+  // EP 8 ─ 회의
+  {
+    title: '8화 - 전략회의 (8시간째)',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('white','sit',10,38,false,1.3)}
+          ${dog('beige','sit',55,40,false,1.3)}
+          ${dog('brown','sit',100,38,false,1.3)}
+          ${dog('black','sit',145,40,false,1.3)}
+          <!-- whiteboard -->
+          <div style="position:absolute;right:5px;top:5px;width:40px;height:50px;background:#fffff0;border:2px solid #888;padding:2px;font-size:5px;font-family:monospace;line-height:1.4;color:#333;">
+            지구침략<br>전략v7<br>─────<br>1.공?<br>2.간식<br>3.???
+          </div>
+          ${bubble('침략 방법 제안을<br>받겠습니다.',18,4,'tail-bl','')}
+        `,
+        caption: '회의 시작 8시간. 아직 아무것도 결정되지 않았다.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('white','sleep',15,45,false,1.3)}
+          ${dog('beige','sleep',65,47,false,1.3)}
+          ${dog('brown','sleep',115,45,false,1.3)}
+          ${dog('black','shocked',152,40,false,1.2)}
+          ${sfx('쿨쿨',30,15,-5)}
+          ${sfx('드르렁',85,12,8)}
+          ${bubble('저만 깨어있는건가요',162,5,'tail-bl','font-size:8px;')}
+        `,
+        caption: '회의는 전원 취침으로 종료됐다.'
+      }
+    ]
+  },
+
+  // EP 9 ─ 산책 중 발각
+  {
+    title: '9화 - 정찰 임무의 위기',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('white','run',80,38,false,1.5)}
+          <!-- leash -->
+          <div style="position:absolute;right:10px;top:55px;width:50px;height:3px;background:#8B4513;transform:rotate(-10deg);"></div>
+          <div style="position:absolute;right:5px;top:30px;font-size:28px;">🚶</div>
+          ${bubble('아무도 모른다.<br>나는 정찰 중이다.',10,5,'tail-bl','font-size:8px;')}
+          ${thoughtBubble('(사실 산책임)',84,80)}
+        `,
+        caption: '지구 정찰 8일차. 공원 루트 완전 파악 완료.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-office" style="height:110px;"></div>
+          <div class="wt-wall"></div>
+          <div class="wt-table"></div>
+          ${dog('white','shocked',50,35,false,1.5)}
+          <!-- another dog -->
+          ${dog('brown','sit',140,42,true,1.3)}
+          ${sfx('컹!',100,20,-5)}
+          ${bubble('적군 발견!<br>교전 규칙 발동!',35,4,'tail-bl','',true)}
+          ${bubble('멍!',148,5,'tail-br','',true)}
+        `,
+        caption: '이웃 개에게 발각됐다. 정보 유출 우려.'
+      }
+    ]
+  },
+
+  // EP 10 ─ 최후의 무기
+  {
+    title: '10화 - 최후의 비밀병기',
+    cuts: [
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${dog('brown','salute',20,30,false,1.6)}
+          <!-- big crate with "?" -->
+          <div style="position:absolute;right:20px;top:25px;width:50px;height:55px;background:#8B5E3C;border:3px solid #5a3020;">
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:bold;color:#ffff00;font-family:monospace;">?</div>
+            <div style="position:absolute;bottom:0;left:0;right:0;height:8px;background:#5a3020;"></div>
+          </div>
+          ${bubble('드디어 완성됐다.<br>최후의 비밀병기!',30,5,'tail-bl','font-weight:bold;')}
+        `,
+        caption: '개 연합 연구소 — 7년 개발 프로젝트 완성.'
+      },
+      {
+        height: 110,
+        scene: () => `
+          <div class="wt-bg-space" style="height:110px;"></div>
+          ${dog('brown','shocked',20,35,false,1.5)}
+          ${dog('white','shocked',120,35,true,1.4)}
+          <!-- open crate - reveal: a giant squeaky toy -->
+          <div style="position:absolute;left:75px;top:20px;width:40px;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <div style="font-size:30px;line-height:1;">🦴</div>
+            <div style="font-size:7px;background:#ff0;padding:1px 3px;border:1px solid #cc0;margin-top:2px;">초대형 간식</div>
+          </div>
+          ${sfx('삐익',100,5,-10)}
+          ${bubble('이게 7년의 결과야?',22,5,'tail-bl','')}
+          ${bubble('...먹어도 돼요?',128,5,'tail-br','')}
+        `,
+        caption: '간식이었다. 아주 큰 간식.'
+      }
+    ]
+  },
+];
+
+/* ── 현재 에피소드 인덱스 ──────────────────── */
+let webtoonEpIdx = 0;
+// 이전 에피소드 순서 기억 (랜덤 but no repeat)
+let webtoonOrder = [];
+
+function shuffleEpisodes() {
+  webtoonOrder = webtoonEpisodes.map((_,i)=>i);
+  for (let i = webtoonOrder.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [webtoonOrder[i],webtoonOrder[j]] = [webtoonOrder[j],webtoonOrder[i]];
+  }
+}
+
+function buildWebtoon() {
+  shuffleEpisodes();
+  webtoonEpIdx = 0;
+  renderWebtoonEpisode();
+}
+
+function renderWebtoonEpisode() {
+  const epIdx = webtoonOrder[webtoonEpIdx % webtoonOrder.length];
+  const ep = webtoonEpisodes[epIdx];
+  const epNum = webtoonEpIdx + 1;
+
+  // Update badge
+  const badge = document.getElementById('wt-ep-badge');
+  if (badge) badge.textContent = epNum + '화';
+
+  // Build HTML
+  let html = `<div class="wt-episode">
+    <div class="wt-ep-title">
+      <span class="wt-ep-num">${epNum}화</span>
+      ${ep.title}
+    </div>`;
+
+  ep.cuts.forEach((cut, ci) => {
+    if (ci > 0) html += `<div class="wt-gutter"></div>`;
+    html += `<div class="wt-cut">
+      <div class="wt-scene" style="height:${cut.height}px;">
+        ${cut.scene()}
+      </div>
+      ${cut.caption ? `<div class="wt-caption">${cut.caption}</div>` : ''}
+    </div>`;
+  });
+
+  // Episode end
+  html += `<div style="text-align:center;padding:8px;font-size:9px;color:#888;border-top:1px dashed #ccc;margin-top:8px;">
+    ─ ${epNum}화 끝 ─<br>
+    <span style="font-size:8px;">다음화 버튼을 눌러 계속 보기</span>
+  </div>`;
+
+  html += `</div>`; // end .wt-episode
+
+  document.getElementById('webtoon-content').innerHTML = html;
+  // scroll to top
+  const scroll = document.querySelector('.wt-scroll');
+  if (scroll) scroll.scrollTop = 0;
+}
+
+function webtoonNext() {
+  if (!state.running) return;
+  webtoonEpIdx++;
+  // Reshuffle when all seen
+  if (webtoonEpIdx % webtoonOrder.length === 0) shuffleEpisodes();
+  renderWebtoonEpisode();
+  addScore(10, '📖 +10');
+  state.slackActions++;
+}
+
+// Legacy clickWebtoon kept for compatibility (not used in new HTML)
+function clickWebtoon() {
+  webtoonNext();
+}
+
+/* =============================================
+   COMMUNITY
+   ============================================= */
+const posts = [
+  { title:'[현실공감] 박팀장 회의 시작 멘트가 항상 같음', meta:'직장인 · 조회 4,231', votes:128 },
+  { title:'연차 눈치 안 주는 회사 실화냐', meta:'연봉·복지 · 조회 7,802', votes:445 },
+  { title:'점심 뭐 먹을지 고민할 때 팀장이 회의합시다 ㅋㅋ', meta:'유머 · 조회 12,330', votes:892 },
+  { title:'상사한테 카톡 받으면 심장부터 쿵', meta:'직장생활 · 조회 3,122', votes:201 },
+  { title:'퇴근 5분 전 업무 던져주는 선임...', meta:'스트레스 · 조회 8,441', votes:637 },
+  { title:'재택근무 할 때 이불 속에서 회의 참여한 사람 있냐', meta:'유머 · 조회 15,880', votes:1024 },
+];
+let postVotes = [...posts.map(p => p.votes)];
+function buildCommunity() {
+  const el = document.getElementById('community-posts');
+  el.innerHTML = posts.map((p,i) =>
+    `<div class="post-item" onclick="votePost(${i})">
+      <div class="post-title">${p.title}</div>
+      <div class="post-meta">${p.meta} &nbsp; 👍 <span id="vote-${i}">${postVotes[i]}</span></div>
+    </div>`
+  ).join('');
+}
+function votePost(i) {
+  if (!state.running) return;
+  postVotes[i]++;
+  document.getElementById(`vote-${i}`).textContent = postVotes[i];
+  addScore(8, '💬 +8');
+  state.slackActions++;
+}
+
+/* =============================================
+   MINI GAME (simple dodge)
+   ============================================= */
+let miniCtx, miniRunning = false, miniPlayer, miniObstacles, miniAnimId;
+function initMiniGame() {
+  const canvas = document.getElementById('mini-game-canvas');
+  miniCtx = canvas.getContext('2d');
+  miniPlayer = { x: 110, y: 90, w: 10, h: 10, vx: 0 };
+  miniObstacles = [];
+  miniRunning = false;
+  canvas.onclick = miniGameClick;
+  canvas.ontouchstart = miniGameClick;
+  renderMiniIdle();
+}
+function renderMiniIdle() {
+  if (!miniCtx) return;
+  miniCtx.fillStyle = '#000';
+  miniCtx.fillRect(0,0,220,120);
+  miniCtx.fillStyle = '#0f0';
+  miniCtx.font = '10px Courier New';
+  miniCtx.fillText('클릭으로 시작!',55,55);
+  miniCtx.fillStyle='#00ff00';
+  miniCtx.fillRect(miniPlayer.x, miniPlayer.y, miniPlayer.w, miniPlayer.h);
+}
+function miniGameClick(e) {
+  if (!state.running) return;
+  e.stopPropagation();
+  if (!miniRunning) {
+    miniRunning = true;
+    miniPlayer.x = 110; miniPlayer.y = 90;
+    miniObstacles = [];
+    state.miniGameScore = 0;
+    miniLoop();
+  } else {
+    // Move player
+    const rect = document.getElementById('mini-game-canvas').getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    miniPlayer.x = Math.max(0, Math.min(210, cx - 5));
+  }
+}
+function miniLoop() {
+  if (!miniRunning || !state.running) return;
+  const ctx = miniCtx;
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,220,120);
+  // Add obstacle
+  if (Math.random()<0.04) {
+    miniObstacles.push({ x: Math.random()*200, y:0, w:8, h:8, spd: 1.5+state.miniGameScore*0.002 });
+  }
+  // Update & draw obstacles
+  ctx.fillStyle='#ff4444';
+  miniObstacles = miniObstacles.filter(o => {
+    o.y += o.spd;
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+    // Collision
+    if (o.x<miniPlayer.x+miniPlayer.w && o.x+o.w>miniPlayer.x &&
+        o.y<miniPlayer.y+miniPlayer.h && o.y+o.h>miniPlayer.y) {
+      miniRunning = false;
+      ctx.fillStyle='#ff0'; ctx.font='10px Courier'; ctx.fillText('GAME OVER',70,55);
+      return false;
+    }
+    return o.y < 120;
+  });
+  // Draw player
+  ctx.fillStyle='#00ff00'; ctx.fillRect(miniPlayer.x, miniPlayer.y, miniPlayer.w, miniPlayer.h);
+  // Score
+  state.miniGameScore++;
+  document.getElementById('mini-score').textContent = state.miniGameScore;
+  if (state.miniGameScore % 60 === 0) { addScore(5, '🎮 +5'); state.slackActions++; }
+  ctx.fillStyle='#888'; ctx.font='8px Courier'; ctx.fillText('SCORE:'+state.miniGameScore,4,10);
+  miniAnimId = requestAnimationFrame(miniLoop);
+}
+
+/* =============================================
+   WINDOW MANAGEMENT
+   ============================================= */
+const slackTabs = {
+  shop: { window: 'shop-window', tab: 'tab-shop', built: false },
+  webtoon: { window: 'webtoon-window', tab: 'tab-webtoon', built: false },
+  game: { window: 'game-window', tab: 'tab-game', built: false },
+  community: { window: 'community-window', tab: 'tab-community', built: false },
+};
+
+function openWindow(type) {
+  // Excel just focus
+  if (type === 'excel') {
+    document.getElementById('excel-window').style.zIndex = 30;
+  }
+}
+
+function toggleSlackWindow(type) {
+  if (!state.running) return;
+  const cfg = slackTabs[type];
+  const win = document.getElementById(cfg.window);
+  const tab = document.getElementById(cfg.tab);
+  if (state.openWindows.has(type)) {
+    closeSlackWindow(type);
+  } else {
+    // Build content if first time
+    if (!cfg.built) {
+      cfg.built = true;
+      if (type==='shop') buildShop();
+      if (type==='webtoon') buildWebtoon();
+      if (type==='community') buildCommunity();
+      if (type==='game') initMiniGame();
+    }
+    win.classList.add('visible');
+    tab.classList.add('active');
+    state.openWindows.add(type);
+    addScore(5, '✨ +5');
+    state.slackActions++;
+    makeDraggable(win);
+  }
+}
+
+function closeSlackWindow(type) {
+  const cfg = slackTabs[type];
+  const win = document.getElementById(cfg.window);
+  const tab = document.getElementById(cfg.tab);
+  win.classList.remove('visible');
+  tab.classList.remove('active');
+  state.openWindows.delete(type);
+}
+
+function closeAllSlackWindows() {
+  Object.keys(slackTabs).forEach(t => closeSlackWindow(t));
+}
+
+/* =============================================
+   DRAG WINDOWS
+   ============================================= */
+function makeDraggable(el) {
+  const titleBar = el.querySelector('.title-bar');
+  if (!titleBar || el._draggable) return;
+  el._draggable = true;
+  let ox, oy, dragging = false;
+  const onDown = e => {
+    if (e.target.tagName === 'BUTTON') return;
+    dragging = true;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const rect = el.getBoundingClientRect();
+    ox = clientX - rect.left; oy = clientY - rect.top;
+    el.style.right = 'auto';
+    el.style.transform = 'none';
+    el.classList.add('dragging');
+    e.preventDefault();
+  };
+  const onMove = e => {
+    if (!dragging) return;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    el.style.left = (clientX - ox) + 'px';
+    el.style.top = (clientY - oy) + 'px';
+    e.preventDefault();
+  };
+  const onUp = () => { dragging = false; el.classList.remove('dragging'); };
+  titleBar.addEventListener('mousedown', onDown);
+  titleBar.addEventListener('touchstart', onDown, { passive: false });
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('mouseup', onUp);
+  document.addEventListener('touchend', onUp);
+}
+
+/* =============================================
+   PANIC / WORK BUTTON
+   ============================================= */
+function panicToWork() {
+  if (!state.running) return;
+  if (state.openWindows.size > 0) {
+    closeAllSlackWindows();
+    addScore(-5); // small penalty for panic
+    flashEffect();
+  }
+  // Dismiss boss if visible
+  if (state.bossVisible) {
+    hideBoss();
+    addScore(10, '😌 +10 위기탈출!');
+    reduceSuspicion(5);
+  }
+  // Focus excel
+  document.getElementById('excel-window').style.zIndex = 30;
+  // Dismiss screenshare if active
+  if (document.getElementById('screenshare-popup').style.display === 'flex') {
+    dismissScreenShare(true);
+  }
+}
+
+/* =============================================
+   BOSS SYSTEM
+   ============================================= */
+const bossPhrases = [
+  '집중 잘하고 계시죠?',
+  '방금 뭐 보신 거예요?',
+  '회의 가능하세요?',
+  '지금 바쁘세요?',
+  '자리 잠깐 비워요?',
+  '지금 뭐 하고 계신지...',
+];
+
+function showBoss() {
+  if (state.bossVisible || !state.running) return;
+  state.bossVisible = true;
+  const boss = document.getElementById('boss');
+  const from = Math.random() > 0.5 ? 'right' : 'left';
+  state.bossFrom = from;
+  boss.className = `from-${from}`;
+  boss.style.display = 'block';
+  document.getElementById('boss-bubble').textContent =
+    bossPhrases[Math.floor(Math.random() * bossPhrases.length)];
+
+  // Animate in
+  setTimeout(() => boss.classList.add('visible'), 30);
+
+  // Work button panic
+  document.getElementById('work-btn').classList.add('panic');
+
+  // Auto-hide after timeout (if player doesn't react)
+  state.bossTimerId = setTimeout(() => {
+    if (state.bossVisible) {
+      // Player didn't react - increase suspicion
+      addSuspicion(20);
+      hideBoss();
+    }
+  }, 3000 - Math.min(state.elapsed * 5, 1500));
+}
+
+function hideBoss() {
+  const boss = document.getElementById('boss');
+  boss.classList.remove('visible');
+  setTimeout(() => { boss.style.display='none'; }, 400);
+  state.bossVisible = false;
+  document.getElementById('work-btn').classList.remove('panic');
+  clearTimeout(state.bossTimerId);
+}
+
+function bossClick() {
+  // Clicking the boss dismisses but adds suspicion
+  if (state.bossVisible) {
+    addSuspicion(5);
+    hideBoss();
+  }
+}
+
+/* =============================================
+   MESSENGER POPUP
+   ============================================= */
+const msgSenders = ['김대리','박팀장','전략기획팀','최과장','인사팀','이사원'];
+const msgTexts = [
+  '확인하셨나요?',
+  '자료 전달 부탁드립니다',
+  '지금 잠깐 통화 가능하세요?',
+  '회의실 예약했습니다',
+  '오늘 보고서 언제까지 가능?',
+  '죄송한데 5분만요...',
+];
+let msgCountdown, msgTimerInterval;
+
+function showMessenger() {
+  if (!state.running) return;
+  const popup = document.getElementById('messenger-popup');
+  document.getElementById('msg-sender').textContent = msgSenders[Math.floor(Math.random()*msgSenders.length)];
+  document.getElementById('msg-text').textContent = msgTexts[Math.floor(Math.random()*msgTexts.length)];
+  popup.style.display = 'block';
+  msgCountdown = 5;
+  document.getElementById('msg-timer').textContent = msgCountdown;
+  clearInterval(msgTimerInterval);
+  msgTimerInterval = setInterval(() => {
+    msgCountdown--;
+    document.getElementById('msg-timer').textContent = msgCountdown;
+    if (msgCountdown <= 0) {
+      clearInterval(msgTimerInterval);
+      popup.style.display = 'none';
+      addSuspicion(15);
+    }
+  }, 1000);
+}
+
+function dismissMessenger(ok) {
+  document.getElementById('messenger-popup').style.display = 'none';
+  clearInterval(msgTimerInterval);
+  if (ok) {
+    addScore(5, '💬 +5 빠른응답!');
+    reduceSuspicion(3);
+  } else {
+    addSuspicion(8);
+  }
+}
+
+/* =============================================
+   SCREEN SHARE EVENT
+   ============================================= */
+let ssCountdown, ssInterval;
+
+function showScreenShare() {
+  if (!state.running) return;
+  const popup = document.getElementById('screenshare-popup');
+  popup.style.display = 'block';
+  ssCountdown = 5;
+  document.getElementById('screenshare-countdown').textContent = ssCountdown;
+  updateOpenCount();
+  clearInterval(ssInterval);
+  ssInterval = setInterval(() => {
+    ssCountdown--;
+    document.getElementById('screenshare-countdown').textContent = ssCountdown;
+    updateOpenCount();
+    if (ssCountdown <= 0) {
+      clearInterval(ssInterval);
+      popup.style.display = 'none';
+      if (state.openWindows.size > 0) {
+        addSuspicion(25 * state.openWindows.size);
+      }
+    }
+  }, 1000);
+}
+
+function updateOpenCount() {
+  document.getElementById('open-count').textContent = state.openWindows.size;
+}
+
+function dismissScreenShare(clean) {
+  clearInterval(ssInterval);
+  document.getElementById('screenshare-popup').style.display = 'none';
+  if (clean && state.openWindows.size === 0) {
+    addScore(20, '🖥️ +20 위기탈출!');
+  }
+}
+
+/* =============================================
+   SUSPICION & SCORE SYSTEM
+   ============================================= */
+function addSuspicion(amount) {
+  state.suspicion = Math.min(100, state.suspicion + amount);
+  updateGauge();
+  // Red flash
+  const sf = document.getElementById('suspicion-flash');
+  sf.style.opacity = Math.min(0.4, amount * 0.015);
+  setTimeout(() => sf.style.opacity = 0, 400);
+  if (state.suspicion >= 100) gameOver('의심 게이지 MAX!');
+}
+
+function reduceSuspicion(amount) {
+  state.suspicion = Math.max(0, state.suspicion - amount);
+  updateGauge();
+}
+
+function updateGauge() {
+  const fill = document.getElementById('gauge-fill');
+  fill.style.width = state.suspicion + '%';
+  fill.className = 'gauge-fill' +
+    (state.suspicion > 80 ? ' critical' :
+     state.suspicion > 50 ? ' high' :
+     state.suspicion > 30 ? ' medium' : '');
+}
+
+function addScore(points, label) {
+  state.score = Math.max(0, state.score + points);
+  document.getElementById('hud-score').textContent = state.score;
+  if (label && points > 0) showScoreFloat(label);
+}
+
+function showScoreFloat(text) {
+  const el = document.createElement('div');
+  el.className = 'score-float';
+  el.textContent = text;
+  el.style.left = (Math.random() * (window.innerWidth - 100) + 20) + 'px';
+  el.style.top = (Math.random() * 200 + 100) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+function flashEffect() {
+  const f = document.getElementById('flash');
+  f.classList.add('active');
+  setTimeout(() => f.classList.remove('active'), 150);
+}
+
+/* =============================================
+   CLOCK
+   ============================================= */
+function updateClock() {
+  const startHour = 9, startMin = 0;
+  const totalMins = startHour * 60 + startMin + Math.floor(state.elapsed / 2); // 1s real = 30s game
+  const h = Math.floor(totalMins / 60) % 24;
+  const m = totalMins % 60;
+  const ampm = h < 12 ? '오전' : '오후';
+  const displayH = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+  document.getElementById('taskbar-clock').textContent =
+    `${ampm} ${String(displayH).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+/* =============================================
+   HUD TIME
+   ============================================= */
+function updateHudTime() {
+  const m = Math.floor(state.elapsed / 60);
+  const s = state.elapsed % 60;
+  document.getElementById('hud-time').textContent =
+    `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+/* =============================================
+   RANDOM EVENT SCHEDULER
+   ============================================= */
+function scheduleNextEvent() {
+  if (!state.running) return;
+  // Interval decreases over time (min 3s)
+  const baseInterval = Math.max(3000, 10000 - state.elapsed * 30);
+  const jitter = (Math.random() - 0.5) * baseInterval * 0.5;
+  const delay = Math.max(2000, baseInterval + jitter);
+  state.eventTimerId = setTimeout(() => {
+    if (!state.running) return;
+    triggerRandomEvent();
+    scheduleNextEvent();
+  }, delay);
+}
+
+function triggerRandomEvent() {
+  // Weight events
+  const events = ['boss', 'boss', 'boss', 'messenger', 'messenger', 'screenshare'];
+  // More screenshare after 60s
+  if (state.elapsed > 60) events.push('screenshare');
+  const ev = events[Math.floor(Math.random() * events.length)];
+  if (ev === 'boss') showBoss();
+  else if (ev === 'messenger') showMessenger();
+  else if (ev === 'screenshare') showScreenShare();
+}
+
+/* =============================================
+   PASSIVE SCORE (딴짓 창 열려있으면)
+   ============================================= */
+function tickPassiveScore() {
+  if (!state.running) return;
+  const openCount = state.openWindows.size;
+  if (openCount > 0) {
+    // Passive points per open window
+    addScore(openCount, null);
+    // But also slowly raise suspicion
+    addSuspicion(openCount * 0.5);
+  }
+  // Survival score every 5 seconds
+  if (state.elapsed % 5 === 0 && state.elapsed > 0) {
+    addScore(3, null);
+  }
+}
+
+/* =============================================
+   MAIN GAME LOOP (1 tick = 1 second)
+   ============================================= */
+function gameLoop() {
+  if (!state.running) return;
+  state.elapsed++;
+  updateClock();
+  updateHudTime();
+  tickPassiveScore();
+  state.gameLoopId = setTimeout(gameLoop, 1000);
+}
+
+/* =============================================
+   START / RESTART / GAME OVER
+   ============================================= */
+function startGame() {
+  document.getElementById('start-screen').style.display = 'none';
+  state.running = true;
+  state.score = 0;
+  state.suspicion = 0;
+  state.elapsed = 0;
+  state.slackActions = 0;
+  state.bossEvades = 0;
+  state.openWindows.clear();
+  state.phase = 'playing';
+
+  // Show taskbar tabs
+  Object.keys(slackTabs).forEach(t => {
+    document.getElementById(slackTabs[t].tab).style.display = 'inline-flex';
+  });
+
+  // Build excel
+  buildExcel();
+  makeDraggable(document.getElementById('excel-window'));
+
+  // Reset
+  updateGauge();
+  document.getElementById('hud-score').textContent = '0';
+  document.getElementById('hud-time').textContent = '00:00';
+
+  // Start loops
+  gameLoop();
+  scheduleNextEvent();
+}
+
+function gameOver(reason) {
+  state.running = false;
+  miniRunning = false;
+  clearTimeout(state.gameLoopId);
+  clearTimeout(state.eventTimerId);
+  clearTimeout(state.bossTimerId);
+  clearInterval(msgTimerInterval);
+  clearInterval(ssInterval);
+
+  hideBoss();
+  document.getElementById('messenger-popup').style.display = 'none';
+  document.getElementById('screenshare-popup').style.display = 'none';
+
+  // Grade
+  let grade, gradeColor;
+  if (state.score >= 500) { grade='S 완벽'; gradeColor='#ff0000'; }
+  else if (state.score >= 300) { grade='A 우수'; gradeColor='#ff6600'; }
+  else if (state.score >= 150) { grade='B 양호'; gradeColor='#0066cc'; }
+  else if (state.score >= 80) { grade='C 보통'; gradeColor='#006600'; }
+  else { grade='D 분발'; gradeColor='#888'; }
+
+  document.getElementById('final-score').textContent = state.score;
+  document.getElementById('gameover-reason').textContent = reason;
+  const gradeEl = document.getElementById('grade-display');
+  gradeEl.textContent = grade;
+  gradeEl.style.color = gradeColor;
+  const m = Math.floor(state.elapsed/60), s = state.elapsed%60;
+  document.getElementById('gameover-stats').innerHTML =
+    `생존시간: ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}<br>
+     딴짓 횟수: ${state.slackActions}회<br>
+     미니게임 최고: ${state.miniGameScore}점`;
+
+  document.getElementById('gameover-screen').classList.add('visible');
+}
+
+function restartGame() {
+  document.getElementById('gameover-screen').classList.remove('visible');
+  // Reset window states
+  Object.keys(slackTabs).forEach(t => {
+    slackTabs[t].built = false;
+    closeSlackWindow(t);
+  });
+  // Reset excel window position
+  const ew = document.getElementById('excel-window');
+  ew.style.left = '10px'; ew.style.top = '10px';
+  ew.style.width = ''; ew.style.height = '';
+  startGame();
+}
+
+/* =============================================
+   KEYBOARD SHORTCUT (Space = panic)
+   ============================================= */
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Escape') {
+    e.preventDefault();
+    panicToWork();
+  }
+});
+
+/* =============================================
+   INIT
+   ============================================= */
+window.onload = () => {
+  buildExcel();
+  makeDraggable(document.getElementById('excel-window'));
+  updateClock();
+};
+</script>
+</body>
+</html>
